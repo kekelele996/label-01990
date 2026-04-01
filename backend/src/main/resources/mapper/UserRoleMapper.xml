@@ -2,6 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.admin.mapper.UserRoleMapper">
 
+    <resultMap id="UserRoleMappingResultMap" type="com.admin.dto.UserRoleMapping">
+        <result column="user_id" property="userId"/>
+        <result column="role_id" property="roleId"/>
+    </resultMap>
+
     <insert id="insert">
         INSERT INTO sys_user_role (user_id, role_id)
         VALUES (#{userId}, #{roleId})
@@ -29,5 +34,14 @@
 
     <select id="countByRoleId" resultType="int">
         SELECT COUNT(*) FROM sys_user_role WHERE role_id = #{roleId}
+    </select>
+
+    <select id="selectUserRoleMappingsByUserIds" resultMap="UserRoleMappingResultMap">
+        SELECT user_id, role_id
+        FROM sys_user_role
+        WHERE user_id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
     </select>
 </mapper>

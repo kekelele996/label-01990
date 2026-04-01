@@ -2,6 +2,7 @@ package com.admin.service;
 
 import com.admin.common.PageResult;
 import com.admin.dto.RoleDTO;
+import com.admin.dto.RolePermissionMapping;
 import com.admin.entity.Role;
 import com.admin.exception.BusinessException;
 import com.admin.exception.DuplicateResourceException;
@@ -14,8 +15,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -29,12 +32,22 @@ public class RoleService {
     public PageResult<Role> getPage(RoleDTO.Query query) {
         List<Role> list = roleMapper.selectList(query);
         long total = roleMapper.selectCount(query);
-        
-        // 填充权限ID
-        for (Role role : list) {
-            role.setPermissionIds(rolePermissionMapper.selectPermissionIdsByRoleId(role.getId()));
+
+        if (!CollectionUtils.isEmpty(list)) {
+            List<Long> roleIds = list.stream().map(Role::getId).collect(Collectors.toList());
+
+            List<RolePermissionMapping> rolePermissionMappings = rolePermissionMapper.selectRolePermissionMappingsByRoleIds(roleIds);
+
+            Map<Long, List<Long>> rolePermissionIdsMap = new HashMap<>();
+            for (RolePermissionMapping mapping : rolePermissionMappings) {
+                rolePermissionIdsMap.computeIfAbsent(mapping.getRoleId(), k -> new ArrayList<>()).add(mapping.getPermissionId());
+            }
+
+            for (Role role : list) {
+                role.setPermissionIds(rolePermissionIdsMap.getOrDefault(role.getId(), Collections.emptyList()));
+            }
         }
-        
+
         return new PageResult<>(list, total, query.getPageNum(), query.getPageSize());
     }
 

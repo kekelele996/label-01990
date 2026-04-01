@@ -76,6 +76,15 @@
         WHERE ur.user_id = #{userId}
     </select>
 
+    <select id="selectByRoleIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_role
+        WHERE id IN
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO sys_role (role_code, role_name, description, status)
         VALUES (#{roleCode}, #{roleName}, #{description}, #{status})

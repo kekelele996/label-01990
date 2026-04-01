@@ -1,5 +1,6 @@
 package com.admin.mapper;
 
+import com.admin.dto.RolePermissionMapping;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,4 +20,6 @@ public interface RolePermissionMapper {
     List<Long> selectPermissionIdsByRoleId(@Param("roleId") Long roleId);
     
     int countByPermissionId(@Param("permissionId") Long permissionId);
+    
+    List<RolePermissionMapping> selectRolePermissionMappingsByRoleIds(@Param("roleIds") List<Long> roleIds);
 }

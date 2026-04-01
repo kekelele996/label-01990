@@ -2,6 +2,7 @@ package com.admin.service;
 
 import com.admin.common.PageResult;
 import com.admin.dto.UserDTO;
+import com.admin.dto.UserRoleMapping;
 import com.admin.entity.Role;
 import com.admin.entity.User;
 import com.admin.exception.BusinessException;
@@ -17,9 +18,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -35,13 +38,35 @@ public class UserService {
     public PageResult<User> getPage(UserDTO.Query query) {
         List<User> list = userMapper.selectList(query);
         long total = userMapper.selectCount(query);
-        
-        // 填充角色信息
-        for (User user : list) {
-            user.setRoles(roleMapper.selectByUserId(user.getId()));
-            user.setPassword(null); // 不返回密码
+
+        if (!CollectionUtils.isEmpty(list)) {
+            List<Long> userIds = list.stream().map(User::getId).collect(Collectors.toList());
+
+            List<UserRoleMapping> userRoleMappings = userRoleMapper.selectUserRoleMappingsByUserIds(userIds);
+
+            Set<Long> roleIdSet = userRoleMappings.stream()
+                    .map(UserRoleMapping::getRoleId)
+                    .collect(Collectors.toSet());
+
+            List<Role> roles = roleIdSet.isEmpty() ? Collections.emptyList() : roleMapper.selectByRoleIds(new ArrayList<>(roleIdSet));
+
+            Map<Long, Role> roleMap = roles.stream()
+                    .collect(Collectors.toMap(Role::getId, role -> role));
+
+            Map<Long, List<Role>> userRolesMap = new HashMap<>();
+            for (UserRoleMapping mapping : userRoleMappings) {
+                Role role = roleMap.get(mapping.getRoleId());
+                if (role != null) {
+                    userRolesMap.computeIfAbsent(mapping.getUserId(), k -> new ArrayList<>()).add(role);
+                }
+            }
+
+            for (User user : list) {
+                user.setRoles(userRolesMap.getOrDefault(user.getId(), Collections.emptyList()));
+                user.setPassword(null);
+            }
         }
-        
+
         return new PageResult<>(list, total, query.getPageNum(), query.getPageSize());
     }
 
