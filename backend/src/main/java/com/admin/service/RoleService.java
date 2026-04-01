@@ -15,7 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -30,9 +33,22 @@ public class RoleService {
         List<Role> list = roleMapper.selectList(query);
         long total = roleMapper.selectCount(query);
         
-        // 填充权限ID
-        for (Role role : list) {
-            role.setPermissionIds(rolePermissionMapper.selectPermissionIdsByRoleId(role.getId()));
+        if (!list.isEmpty()) {
+            List<Long> roleIds = list.stream().map(Role::getId).collect(Collectors.toList());
+            List<Map<String, Object>> permissionMaps = rolePermissionMapper.selectPermissionIdsByRoleIds(roleIds);
+            
+            Map<Long, List<Long>> rolePermissionsMap = permissionMaps.stream()
+                    .collect(Collectors.groupingBy(
+                            map -> ((Number) map.get("role_id")).longValue(),
+                            Collectors.mapping(
+                                    map -> ((Number) map.get("permission_id")).longValue(),
+                                    Collectors.toList()
+                            )
+                    ));
+            
+            for (Role role : list) {
+                role.setPermissionIds(rolePermissionsMap.getOrDefault(role.getId(), new ArrayList<>()));
+            }
         }
         
         return new PageResult<>(list, total, query.getPageNum(), query.getPageSize());

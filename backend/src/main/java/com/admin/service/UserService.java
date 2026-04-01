@@ -19,7 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -36,13 +39,33 @@ public class UserService {
         List<User> list = userMapper.selectList(query);
         long total = userMapper.selectCount(query);
         
-        // 填充角色信息
-        for (User user : list) {
-            user.setRoles(roleMapper.selectByUserId(user.getId()));
-            user.setPassword(null); // 不返回密码
+        if (!list.isEmpty()) {
+            List<Long> userIds = list.stream().map(User::getId).collect(Collectors.toList());
+            List<Map<String, Object>> roleMaps = roleMapper.selectByUserIds(userIds);
+            
+            Map<Long, List<Role>> userRolesMap = roleMaps.stream()
+                    .collect(Collectors.groupingBy(
+                            map -> ((Number) map.get("user_id")).longValue(),
+                            Collectors.mapping(this::mapToRole, Collectors.toList())
+                    ));
+            
+            for (User user : list) {
+                user.setRoles(userRolesMap.getOrDefault(user.getId(), new ArrayList<>()));
+                user.setPassword(null);
+            }
         }
         
         return new PageResult<>(list, total, query.getPageNum(), query.getPageSize());
+    }
+
+    private Role mapToRole(Map<String, Object> map) {
+        Role role = new Role();
+        role.setId(((Number) map.get("id")).longValue());
+        role.setRoleCode((String) map.get("role_code"));
+        role.setRoleName((String) map.get("role_name"));
+        role.setDescription((String) map.get("description"));
+        role.setStatus((Integer) map.get("status"));
+        return role;
     }
 
     public User getById(Long id) {
