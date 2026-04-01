@@ -20,4 +20,7 @@ public class Role implements Serializable {
     // 关联字段
     private List<Permission> permissions;
     private List<Long> permissionIds;
+    
+    // 临时字段，用于批量查询分组
+    private Long userId;
 }

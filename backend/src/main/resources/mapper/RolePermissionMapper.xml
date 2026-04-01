@@ -27,6 +27,13 @@
         SELECT permission_id FROM sys_role_permission WHERE role_id = #{roleId}
     </select>
 
+    <select id="selectPermissionIdsByRoleIds" resultType="map">
+        SELECT role_id, permission_id FROM sys_role_permission WHERE role_id IN
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+    </select>
+
     <select id="countByPermissionId" resultType="int">
         SELECT COUNT(*) FROM sys_role_permission WHERE permission_id = #{permissionId}
     </select>

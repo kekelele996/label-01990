@@ -19,7 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -36,10 +39,20 @@ public class UserService {
         List<User> list = userMapper.selectList(query);
         long total = userMapper.selectCount(query);
         
-        // 填充角色信息
-        for (User user : list) {
-            user.setRoles(roleMapper.selectByUserId(user.getId()));
-            user.setPassword(null); // 不返回密码
+        // 批量查询所有用户的角色，解决 N+1 问题
+        if (!list.isEmpty()) {
+            List<Long> userIds = list.stream().map(User::getId).collect(Collectors.toList());
+            List<Role> allRoles = roleMapper.selectByUserIds(userIds);
+            
+            // 按 userId 分组
+            Map<Long, List<Role>> roleMap = allRoles.stream()
+                    .collect(Collectors.groupingBy(Role::getUserId));
+            
+            // 填充角色信息
+            for (User user : list) {
+                user.setRoles(roleMap.getOrDefault(user.getId(), Collections.emptyList()));
+                user.setPassword(null); // 不返回密码
+            }
         }
         
         return new PageResult<>(list, total, query.getPageNum(), query.getPageSize());

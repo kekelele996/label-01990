@@ -15,7 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -30,9 +33,22 @@ public class RoleService {
         List<Role> list = roleMapper.selectList(query);
         long total = roleMapper.selectCount(query);
         
-        // 填充权限ID
-        for (Role role : list) {
-            role.setPermissionIds(rolePermissionMapper.selectPermissionIdsByRoleId(role.getId()));
+        // 批量查询所有角色的权限ID，解决 N+1 问题
+        if (!list.isEmpty()) {
+            List<Long> roleIds = list.stream().map(Role::getId).collect(Collectors.toList());
+            List<Map<String, Object>> allPermissions = rolePermissionMapper.selectPermissionIdsByRoleIds(roleIds);
+            
+            // 按 roleId 分组
+            Map<Long, List<Long>> permissionMap = allPermissions.stream()
+                    .collect(Collectors.groupingBy(
+                            p -> ((Number) p.get("role_id")).longValue(),
+                            Collectors.mapping(p -> ((Number) p.get("permission_id")).longValue(), Collectors.toList())
+                    ));
+            
+            // 填充权限ID
+            for (Role role : list) {
+                role.setPermissionIds(permissionMap.getOrDefault(role.getId(), Collections.emptyList()));
+            }
         }
         
         return new PageResult<>(list, total, query.getPageNum(), query.getPageSize());

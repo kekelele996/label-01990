@@ -22,6 +22,8 @@ public interface RoleMapper {
     
     List<Role> selectByUserId(@Param("userId") Long userId);
     
+    List<Role> selectByUserIds(@Param("userIds") List<Long> userIds);
+    
     int insert(Role role);
     
     int update(Role role);
