@@ -1,5 +1,6 @@
 package com.admin.mapper;
 
+import com.admin.dto.UserRoleMapping;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,4 +20,6 @@ public interface UserRoleMapper {
     List<Long> selectRoleIdsByUserId(@Param("userId") Long userId);
     
     int countByRoleId(@Param("roleId") Long roleId);
+    
+    List<UserRoleMapping> selectUserRoleMappingsByUserIds(@Param("userIds") List<Long> userIds);
 }
