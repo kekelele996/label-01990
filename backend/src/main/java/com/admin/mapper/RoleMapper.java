@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface RoleMapper {
@@ -21,6 +22,8 @@ public interface RoleMapper {
     List<Role> selectAll();
     
     List<Role> selectByUserId(@Param("userId") Long userId);
+    
+    List<Map<String, Object>> selectByUserIds(@Param("userIds") List<Long> userIds);
     
     int insert(Role role);
     
